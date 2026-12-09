@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+uploads/*
+!uploads/.gitkeep
+__pycache__/
+*.pyc
+yolov8n.pt
+bus-test.jpg
+.DS_Store
