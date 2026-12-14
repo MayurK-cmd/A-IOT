@@ -29,7 +29,17 @@ export class ArduinoService {
   }
   emit() { this.onStatus(this.status); }
 
+  scheduleReconnect() {
+    if (this.reconnectTimer || this.connected) return;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect();
+    }, 5000);
+    this.reconnectTimer.unref?.();
+  }
+
   async connect() {
+    if (this.connected) return;
     try {
       const ports = await SerialPort.list();
       const forced = process.env.ARDUINO_PORT;
@@ -40,15 +50,18 @@ export class ArduinoService {
         (forced ? null : null);
       if (!found) {
         this.error = forced ? `ARDUINO_PORT ${forced} not found` : "No Arduino found on USB serial ports";
-        console.warn(`[arduino] ${this.error}`);
+        console.warn(`[arduino] ${this.error} (retrying in 5s)`);
         this.emit();
+        this.scheduleReconnect();
         return;
       }
       this.port = new SerialPort({ path: found.path, baudRate: 9600, autoOpen: false });
       this.port.on("data", (chunk) => this.handleData(chunk.toString()));
-      this.port.on("error", (err) => { this.error = err.message; this.connected = false; this.emit(); });
-      this.port.on("close", () => { this.connected = false; this.emit(); });
+      this.port.on("error", (err) => { this.error = err.message; this.connected = false; this.emit(); this.scheduleReconnect(); });
+      this.port.on("close", () => { this.connected = false; this.emit(); this.scheduleReconnect(); });
       await new Promise((resolve, reject) => this.port.open((err) => (err ? reject(err) : resolve())));
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
       this.connected = true;
       this.portPath = found.path;
       this.error = null;
@@ -57,8 +70,9 @@ export class ArduinoService {
       this.send("STATUS");
     } catch (err) {
       this.error = err.message;
-      console.warn(`[arduino] ${err.message}`);
+      console.warn(`[arduino] ${err.message} (retrying in 5s — is the IDE Serial Monitor holding the port?)`);
       this.emit();
+      this.scheduleReconnect();
     }
   }
 
