@@ -23,6 +23,19 @@
 | Bolivia intersection timelapse (`PcPiFmXMsG8`) | Mostly horizontal motion — 1 crossing/30s |
 | Traffic signal scene (`dqwuR9b-QHw`) | 0 down-crossings at any line position |
 
+## Live replay results (hardware test, `backend/tests/replay_video.py`)
+Each video was replayed through YOLO + tracker → backend → Arduino with the signal held
+GREEN for the first half, then RED — so green blinks = safe crossings, red blinks = violations:
+
+| Video | Stop-line | 🟢 Green blinks | 🔴 Red blinks / violations saved |
+|---|---|---|---|
+| `cars-road-slow.mp4` (48s) | 50% | 2 | **7** |
+| `bolivia-slow.mp4` (60s) | 62% | 2 | **2** |
+| `signal-timelapse-slow.mp4` (44s) | 75% | 3 | 0 (its crossings fell in the green half) |
+
+Replay any of them with e.g.:
+`python backend/tests/replay_video.py demo-videos/cars-road-slow.mp4 --stop-line 50 --split-sec 24`
+
 Rule of thumb for this tracker: fixed elevated/oblique camera, **large** vehicles,
 approach lane moving top→bottom of frame. Top-down drone and dashcam footage don't work.
 Videos are git-ignored (large); re-download from the source links above if needed.
