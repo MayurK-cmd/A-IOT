@@ -119,7 +119,9 @@ export default function LiveMonitoring() {
 
       for (const c of crossings) {
         if (!c.isViolation) {
-          pushLog(`#${c.trackId} ${c.label} crossed the stop line on ${signalRef.current} — safe, no violation.`);
+          pushLog(`#${c.trackId} ${c.label} crossed the stop line on ${signalRef.current} — safe, no violation (green LED blink).`);
+          // Safe crossing -> backend blinks the green LED on the Arduino rig.
+          apiPost("/vehicles/crossings", { vehicleType: c.label, confidence: c.confidence, trackId: c.trackId }).catch(() => {});
           continue;
         }
         // RED-light violation: capture evidence (this frame), OCR, persist.

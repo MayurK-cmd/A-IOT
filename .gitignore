@@ -3,8 +3,10 @@ dist/
 .env
 uploads/*
 !uploads/.gitkeep
+backend/uploads/*.jpg
 __pycache__/
 *.pyc
 yolov8n.pt
 bus-test.jpg
+demo-videos/*.mp4
 .DS_Store

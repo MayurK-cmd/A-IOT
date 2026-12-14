@@ -33,14 +33,11 @@ app.use("/uploads", express.static(path.resolve("uploads")));
 const store = await createStore(MONGO_URI, process.env.USE_MONGODB === "true");
 const arduino = new ArduinoService((s) => io.emit("arduino:status", s));
 arduino.connect();
-// Signal <-> Arduino sync: every dashboard signal change also drives the
-// physical LEDs. (The sketch's IR behaviour still overrides the LEDs the
-// moment the IR state changes — original behaviour preserved.)
-const signal = new SignalService(settings, (s) => {
-  io.emit("signal:change", s);
-  if (s.state === "RED") { arduino.send("RED_ON"); arduino.send("GREEN_OFF"); }
-  else { arduino.send("GREEN_ON"); arduino.send("RED_OFF"); }
-});
+// LED semantics (integrated sketch): RED/GREEN are event indicators, not
+// steady signal displays — BLINK_RED on violation, BLINK_GREEN on safe
+// crossing (sent from the API routes). Signal changes only go to the
+// dashboard here; the yellow object LED is driven locally by the IR sensor.
+const signal = new SignalService(settings, (s) => io.emit("signal:change", s));
 
 app.use("/api", buildRouter({ store, signal, arduino, settings, io, aiUrl: AI_URL }));
 // JSON error handler (malformed JSON, multer errors, ...) — never leak HTML stack traces to the client.

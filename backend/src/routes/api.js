@@ -51,6 +51,23 @@ export function buildRouter({ store, signal, arduino, settings, io, aiUrl }) {
     res.json({ ...a, totalVehiclesDetected: signal.totalVehiclesDetected });
   });
 
+  // ---- Safe stop-line crossings (no violation) --------------------------------
+  // The client tracker calls this when a vehicle crosses on GREEN. The only
+  // hardware effect is the green LED blink (no violation record is stored).
+  r.post("/vehicles/crossings", (req, res) => {
+    const b = req.body || {};
+    const payload = {
+      vehicleType: b.vehicleType || "car",
+      confidence: b.confidence !== undefined ? Number(b.confidence) : null,
+      trackId: b.trackId ?? null,
+      signalState: "GREEN",
+      timestamp: new Date().toISOString(),
+    };
+    const led = arduino.send("BLINK_GREEN");
+    io.emit("vehicle:safe-crossing", payload);
+    res.status(202).json({ accepted: true, led, ...payload });
+  });
+
   // ---- Vehicle detection events (from AI / client tracker) -------------------
   r.post("/vehicles/detections", (req, res) => {
     const detections = Array.isArray(req.body?.detections) ? req.body.detections : [];
@@ -79,7 +96,9 @@ export function buildRouter({ store, signal, arduino, settings, io, aiUrl }) {
         trackId: b.trackId || null,
       });
       io.emit("violation:new", record);
-      res.status(201).json(record);
+      // Violation event -> red LED blinks (+ buzzer) on the Arduino rig.
+      const led = arduino.send("BLINK_RED");
+      res.status(201).json({ ...record, ledBlink: led });
     } catch (err) {
       console.error("[violations] create:", err);
       res.status(400).json({ error: err.message });

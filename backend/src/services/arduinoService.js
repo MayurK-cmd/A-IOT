@@ -63,7 +63,11 @@ export class ArduinoService {
   }
 
   handleData(text) {
-    for (const line of text.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) {
+    // Serial chunks can split mid-line — buffer until a newline arrives.
+    this.buffer = (this.buffer || "") + text;
+    const lines = this.buffer.split(/\r?\n/);
+    this.buffer = lines.pop() || "";
+    for (const line of lines.map((s) => s.trim()).filter(Boolean)) {
       this.lastEvent = line;
       try {
         const msg = JSON.parse(line);

@@ -121,11 +121,14 @@ export default function Settings() {
             <dl className="kv">
               <dt>Connection</dt><dd>{arduino?.connected ? `Connected (${arduino.port})` : "Not connected"}</dd>
               <dt>IR sensor (D8)</dt><dd>{arduino?.irPresent === null || arduino?.irPresent === undefined ? "Unknown" : arduino.irPresent ? "Object present" : "Clear"}</dd>
+              <dt>Object LED (D4, yellow)</dt><dd>{arduino?.irPresent ? "🟡 ON (object detected)" : "OFF (no object)"}</dd>
               <dt>Last event</dt><dd className="mono" style={{ fontWeight: 400 }}>{arduino?.lastEvent || "—"}</dd>
               <dt>Error</dt><dd style={{ fontWeight: 400 }}>{arduino?.error || "—"}</dd>
             </dl>
             <p className="stat-sub" style={{ marginTop: 10 }}>The IR sensor is a hardware presence input only — it never creates a violation by itself. Violations come exclusively from the camera + stop-line logic.</p>
             <div className="btn-row">
+              <button className="btn small" onClick={() => apiPost("/arduino/command", { command: "BLINK_RED" }).catch(() => {})}>🔴 Blink red (violation)</button>
+              <button className="btn small" onClick={() => apiPost("/arduino/command", { command: "BLINK_GREEN" }).catch(() => {})}>🟢 Blink green (safe)</button>
               <button className="btn small" onClick={() => apiPost("/arduino/command", { command: "RED_ON" }).catch(() => {})}>Red LED on</button>
               <button className="btn small" onClick={() => apiPost("/arduino/command", { command: "GREEN_ON" }).catch(() => {})}>Green LED on</button>
               <button className="btn small" onClick={() => apiPost("/arduino/command", { command: "BUZZER_OFF" }).catch(() => {})}>Buzzer off</button>
